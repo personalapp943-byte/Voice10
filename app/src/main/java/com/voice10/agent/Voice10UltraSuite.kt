@@ -665,8 +665,7 @@ object Voice10UltraSuite {
 
         fun cleanForSpeech(rawReply: String, maxLength: Int = 180): String {
             var text = rawReply
-                .replace(Regex("
-```[\\s\\S]*?```"), " ")
+                .replace(Regex("```[\\s\\S]*?```"), " ")
                 .replace(Regex("\\{[^}]*}"), " ")
                 .replace(Regex("[*_#`~>|\\[\\]]"), " ")
                 .replace(Regex("https?://\\S+"), "link")
@@ -879,17 +878,12 @@ object Voice10UltraSuite {
         fun extractJsonObject(rawResponse: String): JSONObject? {
             return try {
                 var cleaned = rawResponse.trim()
-                if (cleaned.startsWith("
-```")) {
+                if (cleaned.startsWith("```")) {
                     cleaned = cleaned
-                        .removePrefix("
-```json")
-                        .removePrefix("
-```JSON")
-                        .removePrefix("
-```")
-                        .removeSuffix("
-```")
+                        .removePrefix("```json")
+                        .removePrefix("```JSON")
+                        .removePrefix("```")
+                        .removeSuffix("```")
                         .trim()
                 }
                 val start = cleaned.indexOf('{')
