@@ -614,6 +614,19 @@ object Voice10UltraSuite {
         private var totalLatencyMs = 0L
 
         @Synchronized
+        fun dumpText(): String {
+            if (logs.isEmpty()) return ""
+            return logs.takeLast(30).reversed().joinToString("\n") { j ->
+                val t = j.optString("time", "")
+                val tag = j.optString("tag", "")
+                val msg = j.optString("msg", j.optString("message", ""))
+                val lat = j.optLong("latencyMs", 0L)
+                val latStr = if (lat > 0) " (${lat}ms)" else ""
+                "[$t] $tag: $msg$latStr"
+            }
+        }
+
+        @Synchronized
         fun record(tag: String, message: String, latencyMs: Long = 0L, isError: Boolean = false) {
             try {
                 totalActions++
