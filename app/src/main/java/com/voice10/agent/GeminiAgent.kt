@@ -1,5 +1,4 @@
 
-```kotlin
 package com.voice10.agent
 
 import org.json.JSONArray
@@ -184,4 +183,3 @@ class GeminiAgent(private val apiKey: String) {
         return parsed
     }
 }
-```
