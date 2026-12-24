@@ -116,7 +116,7 @@ class ActionExecutor(private val ctx: Context, private val acc: Voice10Accessibi
             "youtube" -> {
                 val q = Uri.encode(step.optString("q", ""))
                 val i = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=$q")).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
                     setPackage("com.google.android.youtube")
                 }
                 ctx.startActivity(i); "YouTube opened"
@@ -126,43 +126,43 @@ class ActionExecutor(private val ctx: Context, private val acc: Voice10Accessibi
                 if (num.length == 10) num = "91$num"
                 val txt = Uri.encode(step.optString("text", ""))
                 val i = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$num?text=$txt")).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
                 }
                 ctx.startActivity(i); "WhatsApp opened"
             }
             "call" -> {
                 val i = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${step.optString("num", "")}")).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
                 }
                 ctx.startActivity(i); "Dialing"
             }
             "sms" -> {
                 val i = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:${step.optString("num", "")}")).apply {
                     putExtra("sms_body", step.optString("text", ""))
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
                 }
                 ctx.startActivity(i); "SMS opened"
             }
             "map" -> {
                 val q = Uri.encode(step.optString("q", ""))
-                ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=$q")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=$q")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))
                 "Map opened"
             }
             "google" -> {
                 val q = Uri.encode(step.optString("q", ""))
-                ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=$q")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=$q")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))
                 "Google search opened"
             }
             "url" -> {
-                ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(step.optString("link", "https://google.com"))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(step.optString("link", "https://google.com"))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))
                 "URL opened"
             }
             "camera" -> {
-                ctx.startActivity(Intent(MediaStore.ACTION_IMAGE_CAPTURE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                ctx.startActivity(Intent(MediaStore.ACTION_IMAGE_CAPTURE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))
                 "Camera opened"
             }
             "gallery" -> {
-                ctx.startActivity(Intent(Intent.ACTION_VIEW).setType("image/*").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                ctx.startActivity(Intent(Intent.ACTION_VIEW).setType("image/*").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))
                 "Gallery opened"
             }
             "alarm" -> {
@@ -170,14 +170,14 @@ class ActionExecutor(private val ctx: Context, private val acc: Voice10Accessibi
                     putExtra(AlarmClock.EXTRA_HOUR, step.optInt("h", 7))
                     putExtra(AlarmClock.EXTRA_MINUTES, step.optInt("m", 0))
                     putExtra(AlarmClock.EXTRA_MESSAGE, step.optString("label", "Voice Alarm"))
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
                 }
                 ctx.startActivity(i); "Alarm set"
             }
             "timer" -> {
                 val i = Intent(AlarmClock.ACTION_SET_TIMER).apply {
                     putExtra(AlarmClock.EXTRA_LENGTH, step.optInt("sec", 60))
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
                 }
                 ctx.startActivity(i); "Timer set"
             }
@@ -185,7 +185,7 @@ class ActionExecutor(private val ctx: Context, private val acc: Voice10Accessibi
                 val i = Intent(Intent.ACTION_INSERT).apply {
                     type = "vnd.android.cursor.dir/event"
                     putExtra(CalendarContract.Events.TITLE, step.optString("title", "Voice Event"))
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
                 }
                 ctx.startActivity(i); "Calendar opened"
             }
@@ -199,7 +199,7 @@ class ActionExecutor(private val ctx: Context, private val acc: Voice10Accessibi
                     "location" -> Settings.ACTION_LOCATION_SOURCE_SETTINGS
                     else -> Settings.ACTION_SETTINGS
                 }
-                ctx.startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                ctx.startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))
                 "Settings opened"
             }
             "open" -> {
@@ -208,7 +208,7 @@ class ActionExecutor(private val ctx: Context, private val acc: Voice10Accessibi
                 val apps = pm.getInstalledApplications(0)
                 val target = apps.firstOrNull { pm.getApplicationLabel(it).toString().lowercase().contains(name) }
                 val launch = target?.let { pm.getLaunchIntentForPackage(it.packageName) }
-                if (launch != null) { launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); ctx.startActivity(launch); "Opened $name" }
+                if (launch != null) { launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED); ctx.startActivity(launch); "Opened $name" }
                 else "App not found: $name"
             }
             "clip" -> {
