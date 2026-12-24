@@ -69,7 +69,11 @@ class ActionExecutor(private val ctx: Context, private val acc: Voice10Accessibi
                     else -> acc.swipe(w / 2, h * 0.8f, w / 2, h * 0.3f, 350)
                 }; "Scrolled"
             }
-            "numbers" -> { val res = acc.getNumberedItems(); ScreenNumbersOverlay.showNumbers(ctx, Voice10AccessibilityService.lastNumberedNodes); res }
+            "numbers" -> {
+                val res = acc.getNumberedItems()
+                ScreenNumbersOverlay.showNumbers(ctx, Voice10AccessibilityService.lastNumberedNodes)
+                res
+            }
             "clicknum" -> {
                 val n = step.optInt("n", -1)
                 ScreenNumbersOverlay.hide()
@@ -78,12 +82,16 @@ class ActionExecutor(private val ctx: Context, private val acc: Voice10Accessibi
                 else "Invalid number"
             }
             "grid" -> {
-                if (!step.has("cell")) { ScreenNumbersOverlay.showGrid(ctx); "Grid overlay shown" } else {
-                ScreenNumbersOverlay.hide()
-                val cell = step.optInt("cell", 5).coerceIn(1, 9)
-                val col = (cell - 1) % 3; val row = (cell - 1) / 3
-                acc.tap((col + 0.5f) * (w / 3f), (row + 0.5f) * (h / 3f))
-                "Grid tapped $cell"
+                if (!step.has("cell")) {
+                    ScreenNumbersOverlay.showGrid(ctx)
+                    "Grid overlay shown (1-9)"
+                } else {
+                    val cell = step.optInt("cell", 5).coerceIn(1, 9)
+                    ScreenNumbersOverlay.hide()
+                    val col = (cell - 1) % 3; val row = (cell - 1) / 3
+                    acc.tap((col + 0.5f) * (w / 3f), (row + 0.5f) * (h / 3f))
+                    "Grid tapped $cell"
+                }
             }
             "type" -> acc.typeText(step.optString("text", ""))
             "sys" -> { val n = step.optString("name", "home"); acc.doGlobal(n); "System $n" }
