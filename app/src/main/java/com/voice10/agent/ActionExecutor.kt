@@ -69,14 +69,17 @@ class ActionExecutor(private val ctx: Context, private val acc: Voice10Accessibi
                     else -> acc.swipe(w / 2, h * 0.8f, w / 2, h * 0.3f, 350)
                 }; "Scrolled"
             }
-            "numbers" -> acc.getNumberedItems()
+            "numbers" -> { val res = acc.getNumberedItems(); ScreenNumbersOverlay.showNumbers(ctx, Voice10AccessibilityService.lastNumberedNodes); res }
             "clicknum" -> {
                 val n = step.optInt("n", -1)
+                ScreenNumbersOverlay.hide()
                 val item = Voice10AccessibilityService.lastNumberedNodes.firstOrNull { it.first == n }
                 if (item != null) { acc.tap(item.third.first, item.third.second); "Clicked #$n" }
                 else "Invalid number"
             }
             "grid" -> {
+                if (!step.has("cell")) { ScreenNumbersOverlay.showGrid(ctx); "Grid overlay shown" } else {
+                ScreenNumbersOverlay.hide()
                 val cell = step.optInt("cell", 5).coerceIn(1, 9)
                 val col = (cell - 1) % 3; val row = (cell - 1) / 3
                 acc.tap((col + 0.5f) * (w / 3f), (row + 0.5f) * (h / 3f))
