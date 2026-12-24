@@ -1,14 +1,20 @@
 package com.voice10.agent
 
 import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.text.InputType
+import android.view.View
 import android.view.ViewGroup
 import android.widget.*
 import java.text.SimpleDateFormat
@@ -17,6 +23,8 @@ import java.util.Locale
 
 class MainActivity : Activity() {
     private val prefsName = "voice10_prefs"
+    private val logHandler = Handler(Looper.getMainLooper())
+    private var logRunnable: Runnable? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -115,7 +123,123 @@ class MainActivity : Activity() {
         space(ctrlCard, 12)
         ctrlCard.addView(btn("CLEAR AI TASK MEMORY", "#475569") { Voice10UltraSuite.MemoryManager.clearAll(this) })
         root.addView(ctrlCard)
+        space(root, 18)
+
+        // Google Voice Access Quick Guide + Expandable Full Guide
+        val guideCard = card("#151C2C", "#A855F7")
+        guideCard.addView(TextView(this).apply {
+            text = "🎤 Google Voice Access कमांड्स (रेडी!)"
+            textSize = 13f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#C084FC"))
+        })
+        guideCard.addView(TextView(this).apply {
+            text = "• नंबर / ग्रिड: 'numbers', 'click 3', 'grid 5'\n" +
+                   "• नेविगेशन: 'back', 'home', 'recents', 'notifications'\n" +
+                   "• जेस्चर: 'scroll down/up', 'double click', 'long click'\n" +
+                   "• सिस्टम: 'torch on/off', 'volume up/down', 'vibrate'\n" +
+                   "• इमरजेंसी स्टॉप: 'रुक जाओ' या 'stop'"
+            textSize = 12f
+            setTextColor(Color.parseColor("#E2E8F0"))
+            setPadding(0, 10, 0, 0)
+            setLineSpacing(5f, 1.0f)
+        })
+        space(guideCard, 16)
+
+        val fullGuidePanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+            setPadding(24, 24, 24, 24)
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#0B0F19"))
+                cornerRadius = 20f
+                setStroke(2, Color.parseColor("#38BDF8"))
+            }
+        }
+        fullGuidePanel.addView(TextView(this).apply {
+            text = "🚀 इस्तेमाल कैसे करें (Step-by-Step):\n" +
+                   "1. अपनी Gemini API Key डालें और SAVE दबाएँ।\n" +
+                   "2. Accessibility Service और Overlay Permission चालू करें।\n" +
+                   "3. 'START VOICE10 OVERLAY' दबाएँ — एक छोटा बार स्क्रीन पर दिखेगा।\n" +
+                   "4. उस बार में लिखें या बोलें (जैसे: 'YouTube खोलो' या 'numbers')।\n" +
+                   "5. काम करते समय वह बार अपने-आप छुप जाएगा और काम होने पर वापस आ जाएगा!\n\n" +
+                   "⚡ Voice10 Ultra क्या-क्या कर सकता है:\n" +
+                   "• स्क्रीन के बटन/आइकन टैप करना (ऑफ़लाइन नंबर/ग्रिड से भी)\n" +
+                   "• YouTube पर वीडियो खोजना, WhatsApp/SMS भेजना, Call लगाना\n" +
+                   "• Alarm, Timer, Calendar सेट करना, Maps व Google Search\n" +
+                   "• Torch on/off, Volume up/down, Vibrate, Wi-Fi/Bluetooth सेटिंग्स\n" +
+                   "• बिना इंटरनेट/API के तुरंत जवाब, गणित और समय-तारीख बताना\n" +
+                   "• 'रुक जाओ' या 'stop' बोलकर तुरंत किसी भी काम को रोकना\n" +
+                   "• नीचे Live Activity Log में हर स्टेप व एरर को लाइव देखना व कॉपी करना!"
+            textSize = 12f
+            setTextColor(Color.parseColor("#CBD5E1"))
+            setLineSpacing(6f, 1.0f)
+        })
+        val guideToggleBtn = btn("📖 पूरी गाइड और फ़ीचर देखें (टैप करें)", "#7E22CE") {}
+        guideToggleBtn.setOnClickListener {
+            if (fullGuidePanel.visibility == View.GONE) {
+                fullGuidePanel.visibility = View.VISIBLE
+                guideToggleBtn.text = "🔼 गाइड बंद करें"
+            } else {
+                fullGuidePanel.visibility = View.GONE
+                guideToggleBtn.text = "📖 पूरी गाइड और फ़ीचर देखें (टैप करें)"
+            }
+        }
+        guideCard.addView(guideToggleBtn)
+        space(guideCard, 12)
+        guideCard.addView(fullGuidePanel)
+        root.addView(guideCard)
+        space(root, 18)
+
+        // Live Activity Log Card
+        val logCard = card("#151C2C", "#10B981")
+        logCard.addView(TextView(this).apply {
+            text = "📡 लाइव एक्टिविटी लॉग (Real-Time)"
+            textSize = 13f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#34D399"))
+        })
+        val logText = TextView(this).apply {
+            text = "लॉग लोड हो रहा है..."
+            textSize = 11f
+            setTextColor(Color.parseColor("#CBD5E1"))
+            setPadding(16, 16, 16, 16)
+            setBackgroundColor(Color.parseColor("#0B0F19"))
+            typeface = Typeface.MONOSPACE
+        }
+        space(logCard, 12)
+        logCard.addView(logText)
+        space(logCard, 12)
+        val logBtnRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        logBtnRow.addView(btn("COPY LOG", "#0284C7") {
+            val cb = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            cb.setPrimaryClip(ClipData.newPlainText("Voice10 Log", logText.text))
+            Toast.makeText(this, "✅ लॉग कॉपी हो गया!", Toast.LENGTH_SHORT).show()
+        }.apply { layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = 8 } })
+        logBtnRow.addView(btn("CLEAR LOG", "#475569") {
+            Voice10UltraSuite.Diagnostics.clear()
+            logText.text = "कोई नई एक्टिविटी नहीं।"
+        }.apply { layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = 8 } })
+        logCard.addView(logBtnRow)
+        root.addView(logCard)
+
         setContentView(scroll)
+
+        logRunnable = object : Runnable {
+            override fun run() {
+                try {
+                    val dump = Voice10UltraSuite.Diagnostics.dumpText()
+                    logText.text = if (dump.isBlank()) "कोई नई एक्टिविटी नहीं।" else dump
+                } catch (_: Exception) {}
+                logHandler.postDelayed(this, 1000L)
+            }
+        }
+        logHandler.post(logRunnable!!)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        logRunnable?.let { logHandler.removeCallbacks(it) }
     }
 
     private fun card(bg: String, stroke: String) = LinearLayout(this).apply {
