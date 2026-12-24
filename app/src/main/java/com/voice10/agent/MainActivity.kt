@@ -1,122 +1,110 @@
 package com.voice10.agent
 
-import android.content.Context
+import android.app.Activity
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.widget.Button
-import android.widget.EditText
-import android.widget.LinearLayout
-import android.widget.TextView
-import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
+import android.text.InputType
+import android.view.Gravity
+import android.view.ViewGroup
+import android.widget.*
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : Activity() {
+    private val prefsName = "voice10_prefs"
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val prefs = getSharedPreferences("voice10_prefs", Context.MODE_PRIVATE)
+        val prefs = getSharedPreferences(prefsName, MODE_PRIVATE)
+        val savedKey = prefs.getString("gemini_api_key", "") ?: ""
 
-        val layout = LinearLayout(this).apply {
+        val scroll = ScrollView(this).apply {
+            setBackgroundColor(Color.parseColor("#0B0F19"))
+            isFillViewport = true
+        }
+        val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(48, 60, 48, 48)
+            setPadding(40, 48, 40, 48)
         }
+        scroll.addView(root)
 
-        val title = TextView(this).apply {
-            text = "Bol (bol1) AI Agent"
-            textSize = 20f
-            setPadding(0, 0, 0, 24)
-        }
+        root.addView(TextView(this).apply {
+            text = "⚡ Voice10 Ultra"
+            textSize = 26f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#38BDF8"))
+        })
+        root.addView(TextView(this).apply {
+            text = "v${Voice10UltraSuite.ENGINE_VERSION} • 80 Modules • OTA Brain: v${OtaConfig.version} (${OtaConfig.geminiModel})"
+            textSize = 12f
+            setTextColor(Color.parseColor("#94A3B8"))
+            setPadding(0, 6, 0, 28)
+        })
 
-        val keyLabel = TextView(this).apply { text = "Gemini API Key:" }
-        val keyInput = EditText(this).apply {
-            hint = "AIzaSy..."
-            setText(prefs.getString("gemini_api_key", ""))
-        }
-
-        val btnSaveKey = Button(this).apply {
-            text = "Save API Key"
-            setOnClickListener {
-                val key = keyInput.text.toString().trim()
-                prefs.edit().putString("gemini_api_key", key).apply()
-                Toast.makeText(this@MainActivity, "API Key Saved!", Toast.LENGTH_SHORT).show()
-            }
-        }
-
-        val btnAcc = Button(this).apply {
-            text = "1. Enable Accessibility Service"
-            setOnClickListener {
-                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-            }
-        }
-
-        val btnOverlayPerm = Button(this).apply {
-            text = "2. Allow Overlay Permission"
-            setOnClickListener {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this@MainActivity)) {
-                    val intent = Intent(
-                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                        Uri.parse("package:$packageName")
-                    )
-                    startActivity(intent)
-                } else {
-                    Toast.makeText(this@MainActivity, "Overlay permission already ON!", Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
-
-        val btnStartOverlay = Button(this).apply {
-            text = "3. START Voice10 Overlay"
-            setOnClickListener {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this@MainActivity)) {
-                    Toast.makeText(this@MainActivity, "Pehle Overlay permission ON karein!", Toast.LENGTH_SHORT).show()
-                    return@setOnClickListener
-                }
-                startService(Intent(this@MainActivity, FloatingOverlayService::class.java))
-                Toast.makeText(this@MainActivity, "Voice10 Overlay Started!", Toast.LENGTH_SHORT).show()
-            }
-        }
-
-        val btnStopOverlay = Button(this).apply {
-            text = "STOP Overlay"
-            setOnClickListener {
-                stopService(Intent(this@MainActivity, FloatingOverlayService::class.java))
-                Toast.makeText(this@MainActivity, "Overlay Stopped", Toast.LENGTH_SHORT).show()
-            }
-        }
-
-        layout.addView(title)
-        layout.addView(keyLabel)
-        layout.addView(keyInput)
-        layout.addView(btnSaveKey)
-        layout.addView(btnAcc)
-        layout.addView(btnOverlayPerm)
-        layout.addView(btnStartOverlay)
-        layout.addView(btnStopOverlay)
-
-        val btnClearMemory = Button(this).apply {
-            text = "Clear AI Task Memory"
-            setOnClickListener {
-                PersistentMemory(this@MainActivity).clear()
-                Toast.makeText(
-                    this@MainActivity,
-                    "AI task memory cleared",
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-        }
-        layout.addView(btnClearMemory)
-        val otaStatus = TextView(this).apply {
-            text = "OTA Brain: Checking..."
+        val statusCard = card("#151C2C", "#22C55E")
+        val statusTitle = TextView(this).apply {
+            text = if (savedKey.isNotBlank()) "✅ अपडेट सुरक्षित है (API Key सेव मिली!)" else "🔑 कृपया अपनी Gemini API Key जोड़ें"
             textSize = 14f
-            setPadding(0, 12, 0, 12)
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#F8FAFC"))
         }
-        layout.addView(otaStatus)
-        OtaConfig.refreshAsync()
-        otaStatus.postDelayed({
-            otaStatus.text = "OTA Brain: v${OtaConfig.version} ✅ (${OtaConfig.geminiModel})"
-        }, 2500)
-        setContentView(layout)
+        statusCard.addView(statusTitle)
+        root.addView(statusCard)
+        space(root, 24)
+
+        val apiCard = card("#151C2C", "#334155")
+        val apiInput = EditText(this).apply {
+            hint = "AIzaSy..."
+            setHintTextColor(Color.parseColor("#64748B"))
+            setTextColor(Color.parseColor("#F8FAFC"))
+            setText(savedKey)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setBackgroundColor(Color.parseColor("#0B0F19"))
+            setPadding(28, 24, 28, 24)
+        }
+        apiCard.addView(apiInput)
+        space(apiCard, 16)
+        apiCard.addView(btn("SAVE API KEY", "#0EA5E9") {
+            val key = apiInput.text.toString().trim()
+            if (key.isNotEmpty()) {
+                prefs.edit().putString("gemini_api_key", key).apply()
+                Toast.makeText(this, "✅ API Key सेव हो गई!", Toast.LENGTH_SHORT).show()
+                statusTitle.text = "✅ अपडेट सुरक्षित है (API Key सेव मिली!)"
+            }
+        })
+        root.addView(apiCard)
+        space(root, 24)
+
+        val ctrlCard = card("#151C2C", "#334155")
+        ctrlCard.addView(btn("1. ENABLE ACCESSIBILITY SERVICE", "#334155") { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
+        space(ctrlCard, 12)
+        ctrlCard.addView(btn("2. ALLOW OVERLAY PERMISSION", "#334155") { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))) })
+        space(ctrlCard, 12)
+        ctrlCard.addView(btn("3. START VOICE10 OVERLAY", "#10B981") { startService(Intent(this, FloatingOverlayService::class.java)) })
+        space(ctrlCard, 12)
+        ctrlCard.addView(btn("STOP OVERLAY", "#EF4444") { stopService(Intent(this, FloatingOverlayService::class.java)) })
+        space(ctrlCard, 12)
+        ctrlCard.addView(btn("CLEAR AI TASK MEMORY", "#475569") { Voice10UltraSuite.MemoryManager.clearAll(this) })
+        root.addView(ctrlCard)
+        setContentView(scroll)
+    }
+
+    private fun card(bg: String, stroke: String) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(32, 32, 32, 32)
+        background = GradientDrawable().apply { setColor(Color.parseColor(bg)); cornerRadius = 28f; setStroke(2, Color.parseColor(stroke)) }
+    }
+
+    private fun btn(label: String, bg: String, onClick: () -> Unit) = Button(this).apply {
+        text = label; setTextColor(Color.WHITE); setTypeface(null, Typeface.BOLD); isAllCaps = false
+        background = GradientDrawable().apply { setColor(Color.parseColor(bg)); cornerRadius = 20f }
+        setOnClickListener { onClick() }
+    }
+
+    private fun space(p: LinearLayout, h: Int) {
+        p.addView(Space(this).apply { layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h) })
     }
 }
