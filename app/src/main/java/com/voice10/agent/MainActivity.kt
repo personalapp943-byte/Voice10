@@ -9,9 +9,11 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.text.InputType
-import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.*
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class MainActivity : Activity() {
     private val prefsName = "voice10_prefs"
@@ -20,6 +22,13 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         val prefs = getSharedPreferences(prefsName, MODE_PRIVATE)
         val savedKey = prefs.getString("gemini_api_key", "") ?: ""
+
+        val pkgInfo = try { packageManager.getPackageInfo(packageName, 0) } catch (_: Exception) { null }
+        val fmt = SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault())
+        val firstInstallStr = pkgInfo?.firstInstallTime?.let { fmt.format(Date(it)) } ?: "Unknown"
+        val lastUpdateStr = pkgInfo?.lastUpdateTime?.let { fmt.format(Date(it)) } ?: "Unknown"
+        val appVerName = pkgInfo?.versionName ?: "1.0"
+        val appVerCode = pkgInfo?.longVersionCode?.toString() ?: "1"
 
         val scroll = ScrollView(this).apply {
             setBackgroundColor(Color.parseColor("#0B0F19"))
@@ -38,10 +47,10 @@ class MainActivity : Activity() {
             setTextColor(Color.parseColor("#38BDF8"))
         })
         root.addView(TextView(this).apply {
-            text = "v${Voice10UltraSuite.ENGINE_VERSION} • 80 Modules • OTA Brain: v${OtaConfig.version} (${OtaConfig.geminiModel})"
+            text = "App v$appVerName (Build #$appVerCode) • Engine v${Voice10UltraSuite.ENGINE_VERSION} • OTA: v${OtaConfig.version}"
             textSize = 12f
             setTextColor(Color.parseColor("#94A3B8"))
-            setPadding(0, 6, 0, 28)
+            setPadding(0, 6, 0, 24)
         })
 
         val statusCard = card("#151C2C", "#22C55E")
@@ -53,7 +62,24 @@ class MainActivity : Activity() {
         }
         statusCard.addView(statusTitle)
         root.addView(statusCard)
-        space(root, 24)
+        space(root, 18)
+
+        val infoCard = card("#151C2C", "#38BDF8")
+        infoCard.addView(TextView(this).apply {
+            text = "🕒 इंस्टॉल और अपडेट जानकारी"
+            textSize = 13f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#38BDF8"))
+        })
+        infoCard.addView(TextView(this).apply {
+            text = "वर्शन: v$appVerName (Build #$appVerCode)\nपहली बार इंस्टॉल: $firstInstallStr\nआख़िरी अपडेट: $lastUpdateStr"
+            textSize = 12f
+            setTextColor(Color.parseColor("#E2E8F0"))
+            setPadding(0, 10, 0, 0)
+            setLineSpacing(6f, 1.0f)
+        })
+        root.addView(infoCard)
+        space(root, 18)
 
         val apiCard = card("#151C2C", "#334155")
         val apiInput = EditText(this).apply {
@@ -76,7 +102,7 @@ class MainActivity : Activity() {
             }
         })
         root.addView(apiCard)
-        space(root, 24)
+        space(root, 18)
 
         val ctrlCard = card("#151C2C", "#334155")
         ctrlCard.addView(btn("1. ENABLE ACCESSIBILITY SERVICE", "#334155") { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
