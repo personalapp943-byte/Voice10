@@ -388,6 +388,13 @@ class FloatingOverlayService : Service() {
                     val result = executor.execute(step)
                     val actName = step.optString("action", "")
                     if (actName == "numbers" || (actName == "grid" && !step.has("cell"))) {
+                        // STOP_OVERLAY_FIX: keep overlay visible on screen!
+                        finalReply = if (actName == "numbers") "नंबर दिख रहे हैं! अब click नंबर बोलें।" else "ग्रिड दिख रही है! अब grid 1 से 9 बोलें।"
+                        taskCompleted = true
+                        break
+                    }
+                    val actName = step.optString("action", "")
+                    if (actName == "numbers" || (actName == "grid" && !step.has("cell"))) {
                         // STOP_AFTER_OVERLAY: Keep numbers/grid visible on screen!
                         finalReply = if (actName == "numbers") "नंबर दिख रहे हैं! अब click नंबर बोलें।" else "ग्रिड दिख रही है! अब grid 1-9 बोलें।"
                         taskCompleted = true

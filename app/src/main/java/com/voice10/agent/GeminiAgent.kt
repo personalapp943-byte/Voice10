@@ -91,7 +91,8 @@ class GeminiAgent(private val apiKey: String) {
             - {"action": "open", "app": "YouTube"}
             - {"action": "numbers"}
             - {"action": "clicknum", "n": "3"}
-            - {"action": "grid", "cell": "5"}
+            - {"action": "grid"} (ONLY to show 3x3 grid overlay when user says grid/show grid)
+            - {"action": "grid", "cell": "5"} (ONLY when user says grid <number> 1-9)
             - {"action": "type", "text": "Hello"}
             - {"action": "sys", "name": "back"}
             - {"action": "sys", "name": "home"}
