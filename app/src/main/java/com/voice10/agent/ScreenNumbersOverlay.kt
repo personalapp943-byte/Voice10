@@ -35,7 +35,7 @@ object ScreenNumbersOverlay {
                     setTextColor(Color.WHITE)
                     textSize = 12f
                     gravity = Gravity.CENTER
-                    isFakeBoldText = true
+                    paint.isFakeBoldText = true
                     background = GradientDrawable().apply {
                         shape = GradientDrawable.OVAL
                         setColor(Color.parseColor("#E60284C7"))
@@ -82,7 +82,7 @@ object ScreenNumbersOverlay {
                     setTextColor(Color.parseColor("#38BDF8"))
                     textSize = 26f
                     gravity = Gravity.CENTER
-                    isFakeBoldText = true
+                    paint.isFakeBoldText = true
                     background = GradientDrawable().apply {
                         shape = GradientDrawable.OVAL
                         setColor(Color.parseColor("#CC0F172A"))
