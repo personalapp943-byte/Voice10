@@ -191,6 +191,15 @@ class MainActivity : Activity() {
         root.addView(guideCard)
         space(root, 18)
 
+        val ntfyCard = card("#151C2C", "#10B981")
+        ntfyCard.addView(TextView(this).apply { text = "📡 लाइव ऑनलाइन लॉग (ntfy.sh)"; textSize = 13f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#34D399")) })
+        ntfyCard.addView(btn("📋 COPY NTFY LOG LINK", "#059669") {
+            val cb = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            cb.setPrimaryClip(android.content.ClipData.newPlainText("Voice10 Log", RemoteLogger.TOPIC_URL))
+            Toast.makeText(this, "✅ कॉपी हो गया!", Toast.LENGTH_SHORT).show()
+            RemoteLogger.send("TEST", "Copy button clicked!")
+        })
+        root.addView(ntfyCard); space(root, 18)
         // Live Activity Log Card
         val logCard = card("#151C2C", "#10B981")
         logCard.addView(TextView(this).apply {

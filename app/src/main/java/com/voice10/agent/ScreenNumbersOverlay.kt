@@ -18,6 +18,7 @@ object ScreenNumbersOverlay {
     private var overlayView: View? = null
 
     fun showNumbers(ctx: Context, items: List<Triple<Int, String, Pair<Float, Float>>>) {
+        RemoteLogger.send("NUMBERS", "showNumbers items=${items.size}")
         Voice10UltraSuite.Diagnostics.record("OVERLAY_NUM", "Showing ${items.size} numbers")
         mainHandler.post {
             hide()
@@ -53,6 +54,7 @@ object ScreenNumbersOverlay {
     }
 
     fun showGrid(ctx: Context) {
+        RemoteLogger.send("GRID", "showGrid called")
         Voice10UltraSuite.Diagnostics.record("OVERLAY_GRID", "Showing 3x3 grid")
         mainHandler.post {
             hide()
@@ -94,7 +96,7 @@ object ScreenNumbersOverlay {
 
     fun hide() {
         mainHandler.post {
-            try { overlayView?.let { wm?.removeView(it) } } catch (_: Exception) {}
+            try { overlayView?.let { wm?.removeView(it) } } catch (e: Exception) { RemoteLogger.send("OVERLAY_ERR", e.toString()) }
             overlayView = null
         }
     }
