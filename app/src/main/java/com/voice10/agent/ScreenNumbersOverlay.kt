@@ -1,104 +1,120 @@
 package com.voice10.agent
 
 import android.content.Context
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
 import android.graphics.PixelFormat
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.util.TypedValue
 import android.view.Gravity
-import android.view.View
 import android.view.WindowManager
+import android.widget.FrameLayout
+import android.widget.GridLayout
+import android.widget.TextView
 
 object ScreenNumbersOverlay {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var wm: WindowManager? = null
-    private var overlayView: View? = null
+    private var overlayView: FrameLayout? = null
 
     fun showNumbers(ctx: Context, items: List<Triple<Int, String, Pair<Float, Float>>>) {
         RemoteLogger.send("NUMBERS", "showNumbers items=${items.size}")
-        Voice10UltraSuite.Diagnostics.record("OVERLAY_NUM", "Showing ${items.size} numbers")
         mainHandler.post {
-            hide()
-            if (items.isEmpty()) {
-                Voice10UltraSuite.Diagnostics.record("OVERLAY_ERR", "Items list is EMPTY!", isError = true)
-                return@post
-            }
-            val appCtx = ctx.applicationContext
-            val windowManager = appCtx.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+            hideInternal()
+            val windowManager = ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager
             wm = windowManager
-            val view = object : View(appCtx) {
-                private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#F00284C7"); style = Paint.Style.FILL }
-                private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; style = Paint.Style.STROKE; strokeWidth = 4f }
-                private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 38f; textAlign = Paint.Align.CENTER; isFakeBoldText = true }
-                override fun onDraw(canvas: Canvas) {
-                    super.onDraw(canvas)
-                    for ((num, _, pt) in items) {
-                        val x = pt.first; val y = pt.second
-                        canvas.drawCircle(x, y, 32f, bgPaint)
-                        canvas.drawCircle(x, y, 32f, strokePaint)
-                        canvas.drawText(num.toString(), x, y - (textPaint.descent() + textPaint.ascent()) / 2f, textPaint)
+            val root = FrameLayout(ctx)
+            val dm = ctx.resources.displayMetrics
+            val sizePx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 28f, dm).toInt()
+
+            for ((num, _, pt) in items) {
+                val badge = TextView(ctx).apply {
+                    text = num.toString()
+                    setTextColor(Color.WHITE)
+                    textSize = 12f
+                    gravity = Gravity.CENTER
+                    isFakeBoldText = true
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(Color.parseColor("#E60284C7"))
+                        setStroke(4, Color.WHITE)
                     }
                 }
+                val lp = FrameLayout.LayoutParams(sizePx, sizePx, Gravity.TOP or Gravity.START).apply {
+                    leftMargin = (pt.first - sizePx / 2f).toInt().coerceAtLeast(0)
+                    topMargin = (pt.second - sizePx / 2f).toInt().coerceAtLeast(0)
+                }
+                root.addView(badge, lp)
             }
-            overlayView = view
+
+            overlayView = root
             try {
-                windowManager.addView(view, buildParams())
-                Voice10UltraSuite.Diagnostics.record("OVERLAY_OK", "Numbers view ADDED to WindowManager")
+                windowManager.addView(root, buildParams())
+                RemoteLogger.send("OVERLAY_OK", "Numbers overlay added (${items.size})")
             } catch (e: Exception) {
-                Voice10UltraSuite.Diagnostics.record("OVERLAY_ERR", "Numbers addView failed: ${e.message}", isError = true)
+                RemoteLogger.send("OVERLAY_ERR", e.toString())
             }
         }
     }
 
     fun showGrid(ctx: Context) {
         RemoteLogger.send("GRID", "showGrid called")
-        Voice10UltraSuite.Diagnostics.record("OVERLAY_GRID", "Showing 3x3 grid")
         mainHandler.post {
-            hide()
-            val appCtx = ctx.applicationContext
-            val windowManager = appCtx.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+            hideInternal()
+            val windowManager = ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager
             wm = windowManager
-            val view = object : View(appCtx) {
-                private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#EE38BDF8"); style = Paint.Style.STROKE; strokeWidth = 5f }
-                private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#DD0F172A"); style = Paint.Style.FILL }
-                private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#38BDF8"); textSize = 76f; textAlign = Paint.Align.CENTER; isFakeBoldText = true }
-                override fun onDraw(canvas: Canvas) {
-                    super.onDraw(canvas)
-                    val w = width.toFloat(); val h = height.toFloat(); val cw = w / 3f; val ch = h / 3f
-                    for (i in 1..2) {
-                        canvas.drawLine(i * cw, 0f, i * cw, h, linePaint)
-                        canvas.drawLine(0f, i * ch, w, i * ch, linePaint)
-                    }
-                    var cell = 1
-                    for (row in 0..2) {
-                        for (col in 0..2) {
-                            val cx = (col + 0.5f) * cw; val cy = (row + 0.5f) * ch
-                            canvas.drawCircle(cx, cy, 60f, bgPaint)
-                            canvas.drawCircle(cx, cy, 60f, linePaint)
-                            canvas.drawText(cell.toString(), cx, cy - (textPaint.descent() + textPaint.ascent()) / 2f, textPaint)
-                            cell++
-                        }
+            val root = FrameLayout(ctx)
+            val grid = GridLayout(ctx).apply { rowCount = 3; columnCount = 3 }
+            val dm = ctx.resources.displayMetrics
+            val cSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 52f, dm).toInt()
+
+            for (cell in 1..9) {
+                val cellBox = FrameLayout(ctx).apply {
+                    background = GradientDrawable().apply {
+                        setColor(Color.parseColor("#330F172A"))
+                        setStroke(4, Color.parseColor("#CC38BDF8"))
                     }
                 }
+                val numView = TextView(ctx).apply {
+                    text = cell.toString()
+                    setTextColor(Color.parseColor("#38BDF8"))
+                    textSize = 26f
+                    gravity = Gravity.CENTER
+                    isFakeBoldText = true
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(Color.parseColor("#CC0F172A"))
+                        setStroke(4, Color.parseColor("#38BDF8"))
+                    }
+                }
+                cellBox.addView(numView, FrameLayout.LayoutParams(cSize, cSize, Gravity.CENTER))
+                grid.addView(cellBox, GridLayout.LayoutParams(
+                    GridLayout.spec(GridLayout.UNDEFINED, 1f),
+                    GridLayout.spec(GridLayout.UNDEFINED, 1f)
+                ).apply { width = 0; height = 0 })
             }
-            overlayView = view
+
+            root.addView(grid, FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            ))
+            overlayView = root
             try {
-                windowManager.addView(view, buildParams())
-                Voice10UltraSuite.Diagnostics.record("OVERLAY_OK", "Grid view ADDED to WindowManager")
+                windowManager.addView(root, buildParams())
+                RemoteLogger.send("OVERLAY_OK", "Grid overlay added")
             } catch (e: Exception) {
-                Voice10UltraSuite.Diagnostics.record("OVERLAY_ERR", "Grid addView failed: ${e.message}", isError = true)
+                RemoteLogger.send("OVERLAY_ERR", e.toString())
             }
         }
     }
 
-    fun hide() {
-        mainHandler.post {
-            try { overlayView?.let { wm?.removeView(it) } } catch (e: Exception) { RemoteLogger.send("OVERLAY_ERR", e.toString()) }
-            overlayView = null
-        }
+    fun hide() { mainHandler.post { hideInternal() } }
+
+    private fun hideInternal() {
+        try { overlayView?.let { wm?.removeView(it) } } catch (_: Exception) {}
+        overlayView = null
     }
 
     private fun buildParams(): WindowManager.LayoutParams {
@@ -108,7 +124,9 @@ object ScreenNumbersOverlay {
             @Suppress("DEPRECATION")
             WindowManager.LayoutParams.TYPE_PHONE
         return WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, type,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            type,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
